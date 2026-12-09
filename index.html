@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Group Tracker • Vibrant Squad Workspace</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 45%, #ecfdf5 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Subtle tactile hover for buttons and chips */
+    .btn-pop {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    .btn-pop:active {
+      transform: scale(0.97);
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c7d2fe;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #818cf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-900 antialiased">
+
+  <!-- Confetti Burst Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation & Workspace Controls -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-indigo-100 shadow-xs">
+    <div class="h-1 w-full bg-gradient-to-r from-indigo-600 via-violet-600 via-emerald-500 to-amber-500"></div>
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Sync Status -->
+        <div class="flex items-center justify-between gap-2.5 flex-wrap">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center font-extrabold text-sm shadow-md shadow-indigo-500/25 shrink-0">
+              SG
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-700 bg-clip-text text-transparent">
+                  Study Group Tracker
+                </h1>
+                <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100/90 text-amber-800 border border-amber-300">
+                  <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  <span id="sync-status-text">Local Mode</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 truncate">
+                Daily topics, evening check-ins, streaks, XP &amp; live squad sync
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date Navigation & Primary Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <!-- Date Picker & Step Controls -->
+          <div class="inline-flex items-center bg-indigo-50/90 rounded-xl p-1 border border-indigo-200/80">
+            <button
+              id="prev-day-btn"
+              type="button"
+              title="Previous day"
+              class="btn-pop px-2 py-1 rounded-lg text-xs font-semibold text-indigo-800 hover:bg-white transition cursor-pointer"
+            >
+              Prev
+            </button>
+            <input
+              id="active-date-input"
+              type="date"
+              aria-label="Select schedule date"
+              class="px-1.5 py-1 bg-transparent text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
+            />
+            <button
+              id="today-btn"
+              type="button"
+              class="btn-pop px-2 py-1 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer"
+            >
+              Today
+            </button>
+            <button
+              id="next-day-btn"
+              type="button"
+              title="Next day"
+              class="btn-pop px-2 py-1 rounded-lg text-xs font-semibold text-indigo-800 hover:bg-white transition cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+
+          <button
+            id="add-member-btn"
+            type="button"
+            class="btn-pop px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-semibold shadow-sm shadow-indigo-500/25 cursor-pointer"
+          >
+            + Add Member
+          </button>
+
+          <button
+            id="copy-summary-btn"
+            type="button"
+            class="btn-pop px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold cursor-pointer"
+          >
+            Copy Summary
+          </button>
+
+          <button
+            id="open-data-btn"
+            type="button"
+            class="btn-pop px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-300 text-xs font-semibold cursor-pointer"
+          >
+            Export / Import
+          </button>
+
+          <button
+            id="open-sync-btn"
+            type="button"
+            class="btn-pop px-3 py-1.5 rounded-xl bg-gradient-to-r from-slate-900 to-indigo-950 hover:from-slate-800 hover:to-indigo-900 text-white text-xs font-semibold shadow-xs cursor-pointer"
+          >
+            Sync Settings
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Vibrant Multi-Metric Summary Bar -->
+    <section aria-label="Daily Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Card 1: Squad Roster & Active (Indigo-Violet Accent) -->
+      <div class="rounded-2xl bg-white/95 border border-indigo-200/90 shadow-sm p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-500"></div>
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">Squad</span>
+          <span id="summary-room-label" class="text-[11px] font-semibold text-violet-600 truncate">Room: default-group</span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-2 flex-wrap">
+          <span id="summary-total-members" class="text-2xl font-extrabold text-slate-900">3</span>
+          <span id="summary-active-dayoff" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">3 active • 0 off</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Topics Completed (Emerald Accent) -->
+      <div class="rounded-2xl bg-white/95 border border-emerald-200/90 shadow-sm p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Topics Done</span>
+          <span id="summary-topics-pct" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0%</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline justify-between gap-2">
+          <span id="summary-topics-count" class="text-2xl font-extrabold text-slate-900">0 / 0</span>
+          <span id="summary-pending-count" class="text-xs font-medium text-slate-600">0 left</span>
+        </div>
+        <div class="mt-2 w-full h-2 bg-emerald-100 rounded-full overflow-hidden">
+          <div id="summary-topics-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Card 3: Hours Targets Met (Violet-Fuchsia Accent) -->
+      <div class="rounded-2xl bg-white/95 border border-violet-200/90 shadow-sm p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500"></div>
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold text-violet-700 uppercase tracking-wider">Hours Target</span>
+          <span class="text-[11px] font-semibold text-fuchsia-600">Evening Tick</span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-2 flex-wrap">
+          <span id="summary-targets-met" class="text-2xl font-extrabold text-slate-900">0 / 3</span>
+          <span id="summary-hours-logged" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">0.0h / 18.0h</span>
+        </div>
+      </div>
+
+      <!-- Card 4: Champ of the Day (Amber-Rose Accent) -->
+      <div class="rounded-2xl bg-gradient-to-br from-amber-50 via-white to-rose-50 border border-amber-300/90 shadow-sm p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500"></div>
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold text-amber-800 uppercase tracking-wider">🏆 Champ of Day</span>
+          <span id="summary-date-short" class="text-[11px] font-semibold text-rose-600">Today</span>
+        </div>
+        <div id="summary-champ-box" class="mt-2 flex items-center justify-between gap-2">
+          <span id="summary-champ-name" class="text-sm sm:text-base font-bold text-slate-900 truncate">Complete tasks to lead</span>
+          <span id="summary-champ-xp" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 shrink-0">0 XP</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & View Toolbar -->
+    <section class="bg-white/95 rounded-2xl border border-indigo-100 p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 flex-wrap">
+        <!-- Member Filter -->
+        <div class="flex items-center gap-2">
+          <label for="member-filter-select" class="text-xs font-semibold text-slate-700">Member:</label>
+          <select
+            id="member-filter-select"
+            class="rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Members</option>
+          </select>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Status filters">
+          <button data-status-filter="ALL" type="button" class="status-filter-btn btn-pop px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+            All
+          </button>
+          <button data-status-filter="PENDING" type="button" class="status-filter-btn btn-pop px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+            Pending
+          </button>
+          <button data-status-filter="COMPLETED" type="button" class="status-filter-btn btn-pop px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+            Completed
+          </button>
+          <button data-status-filter="DAY_OFF" type="button" class="status-filter-btn btn-pop px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+            Day Off
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between md:justify-end gap-3 text-xs text-slate-600">
+        <span id="visible-members-count" class="font-medium">Showing 3 members</span>
+        <button
+          id="reset-filters-btn"
+          type="button"
+          class="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
+        >
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Member Schedule Cards Grid -->
+    <section id="members-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5" aria-label="Member schedules">
+      <!-- Rendered dynamically -->
+    </section>
+
+    <!-- Weekly Consistency & Attendance Grid -->
+    <section class="bg-white/95 rounded-2xl border border-indigo-100 overflow-hidden shadow-sm">
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-gradient-to-r from-indigo-50/80 via-violet-50/60 to-emerald-50/60 border-b border-indigo-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Weekly Consistency &amp; Streak Overview</h2>
+          <p class="text-xs text-slate-600">
+            7-day window • <span class="font-semibold text-emerald-700">Met</span> (target &amp; topics done), <span class="font-semibold text-rose-700">Missed</span>, <span class="font-semibold text-amber-700">Day Off</span>, <span class="font-semibold text-slate-500">—</span> (no log)
+          </p>
+        </div>
+        <span id="weekly-range-label" class="text-xs font-semibold text-indigo-800 bg-white border border-indigo-200 px-3 py-1 rounded-full self-start sm:self-auto shadow-2xs">
+          7-Day Window
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead id="weekly-table-head" class="bg-slate-50/90 text-slate-700 font-semibold">
+            <!-- Rendered dynamically -->
+          </thead>
+          <tbody id="weekly-table-body" class="divide-y divide-slate-100 bg-white">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-indigo-100 bg-white/90 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+      <span class="font-medium text-indigo-900">Study Group Tracker • Vibrant Squad Workspace</span>
+      <span>Saved locally in browser &amp; synced live via Firebase Realtime Database when configured.</span>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL 1: ADD / EDIT MEMBER ==================== -->
+  <div id="member-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
+    <div class="bg-white rounded-2xl border border-indigo-200 max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="member-modal-title" class="text-base font-bold text-slate-900">Add Group Member</h3>
+        <button id="close-member-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xs font-semibold px-2 py-1 rounded cursor-pointer">
+          Close
+        </button>
+      </div>
+
+      <form id="member-form" class="space-y-4">
+        <input type="hidden" id="member-edit-id" />
+
+        <div>
+          <label for="member-name-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Member Name <span class="text-rose-600">*</span>
+          </label>
+          <input
+            id="member-name-input"
+            type="text"
+            required
+            placeholder="e.g., Aarav Sharma"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="member-avatar-input" class="block text-xs font-semibold text-slate-700 mb-1">
+              Avatar Emoji
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="member-avatar-input"
+                type="text"
+                maxlength="4"
+                value="🦁"
+                class="w-14 text-center rounded-xl border border-slate-300 px-2 py-1.5 text-base focus:border-indigo-500 focus:outline-none"
+              />
+              <div id="avatar-preset-picker" class="flex items-center gap-1 flex-wrap">
+                <button type="button" data-avatar="🦁" class="avatar-preset px-1.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-sm cursor-pointer">🦁</button>
+                <button type="button" data-avatar="🐯" class="avatar-preset px-1.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-sm cursor-pointer">🐯</button>
+                <button type="button" data-avatar="🦊" class="avatar-preset px-1.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-sm cursor-pointer">🦊</button>
+                <button type="button" data-avatar="🐼" class="avatar-preset px-1.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-sm cursor-pointer">🐼</button>
+                <button type="button" data-avatar="🦅" class="avatar-preset px-1.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-sm cursor-pointer">🦅</button>
+                <button type="button" data-avatar="🦉" class="avatar-preset px-1.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sm cursor-pointer">🦉</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="member-tag-input" class="block text-xs font-semibold text-slate-700 mb-1">
+              Fun Study Tag
+            </label>
+            <input
+              id="member-tag-input"
+              type="text"
+              placeholder="e.g., PYQ Hunter"
+              class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="member-role-input" class="block text-xs font-semibold text-slate-700 mb-1">
+              Subject / Focus Area
+            </label>
+            <input
+              id="member-role-input"
+              type="text"
+              placeholder="e.g., Indian Polity (Executive branch)"
+              class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="member-default-hours-input" class="block text-xs font-semibold text-slate-700 mb-1">
+              Default Target (Hours)
+            </label>
+            <input
+              id="member-default-hours-input"
+              type="number"
+              step="0.5"
+              min="0"
+              max="24"
+              value="6.0"
+              class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancel-member-modal"
+            class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-xs font-semibold text-white shadow-xs cursor-pointer"
+          >
+            Save Member
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: SYNC / FIREBASE RTDB SETTINGS ==================== -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="bg-white rounded-2xl border border-indigo-200 max-w-xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="sync-modal-title" class="text-base font-bold text-slate-900">Real-Time Sync Settings (Firebase RTDB)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Sync study logs live across all group members using Firebase Realtime Database.
+          </p>
+        </div>
+        <button id="close-sync-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xs font-semibold px-2 py-1 rounded cursor-pointer">
+          Close
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Group / Room Code -->
+        <div>
+          <label for="sync-room-code-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Group / Room Code
+          </label>
+          <input
+            id="sync-room-code-input"
+            type="text"
+            placeholder="e.g., squad-2026-room"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+          />
+          <p class="text-[11px] text-slate-500 mt-1">
+            Share this exact Room Code with your group members so everyone connects to the same room.
+          </p>
+        </div>
+
+        <!-- Firebase Config Input -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="sync-firebase-config-input" class="block text-xs font-semibold text-slate-700">
+              Firebase Config (Paste object or const firebaseConfig = { ... })
+            </label>
+            <button
+              id="fill-sample-config-btn"
+              type="button"
+              class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+            >
+              Insert Example
+            </button>
+          </div>
+          <textarea
+            id="sync-firebase-config-input"
+            rows="6"
+            placeholder='const firebaseConfig = { apiKey: "...", databaseURL: "https://...-rtdb.firebaseio.com", projectId: "...", appId: "..." };'
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+          ></textarea>
+          <p id="sync-error-msg" class="hidden text-xs text-rose-600 font-medium mt-1"></p>
+        </div>
+
+        <!-- Realtime Database Rules Helper -->
+        <div class="rounded-xl bg-indigo-50/60 border border-indigo-200/80 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-950">Firebase Realtime Database Rules Snippet</span>
+            <button
+              id="copy-rtdb-rules-btn"
+              type="button"
+              class="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+            >
+              Copy Rules
+            </button>
+          </div>
+          <pre id="rtdb-rules-code" class="text-[11px] font-mono bg-white border border-indigo-100 rounded-lg p-2.5 text-slate-700 overflow-x-auto">{
+  "rules": {
+    "studyRooms": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</pre>
+          <p class="text-[11px] text-slate-600">
+            Paste these rules under Firebase Console &gt; Realtime Database &gt; Rules if you see permission errors.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 flex-wrap">
+        <button
+          id="disconnect-sync-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer"
+        >
+          Use Local Mode
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            id="cancel-sync-modal"
+            type="button"
+            class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="save-sync-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-xs font-semibold text-white shadow-xs cursor-pointer"
+          >
+            Save &amp; Sync
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: EXPORT / IMPORT BACKUP ==================== -->
+  <div id="data-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+    <div class="bg-white rounded-2xl border border-indigo-200 max-w-xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="data-modal-title" class="text-base font-bold text-slate-900">Export &amp; Import Workspace Data</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Download JSON/CSV reports or restore a saved JSON backup.
+          </p>
+        </div>
+        <button id="close-data-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xs font-semibold px-2 py-1 rounded cursor-pointer">
+          Close
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          id="download-json-btn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+        >
+          Download JSON Backup
+        </button>
+        <button
+          id="download-csv-btn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold transition cursor-pointer"
+        >
+          Download CSV Report
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <label for="import-json-file" class="block text-xs font-semibold text-slate-700">
+            Restore from JSON File or Paste Below
+          </label>
+          <input
+            id="import-json-file"
+            type="file"
+            accept=".json,application/json"
+            class="text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-indigo-200 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+          />
+        </div>
+        <textarea
+          id="import-json-textarea"
+          rows="5"
+          placeholder="Paste exported JSON backup here to restore..."
+          class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+        ></textarea>
+        <p id="import-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button
+            id="apply-import-json-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Restore JSON Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: COPY SUMMARY MODAL ==================== -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="summary-modal-title">
+    <div class="bg-white rounded-2xl border border-indigo-200 max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="summary-modal-title" class="text-base font-bold text-slate-900">Squad Daily Summary</h3>
+        <button id="close-summary-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xs font-semibold px-2 py-1 rounded cursor-pointer">
+          Close
+        </button>
+      </div>
+      <textarea
+        id="summary-text-area"
+        rows="12"
+        readonly
+        class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-mono text-slate-800 focus:outline-none"
+      ></textarea>
+      <div class="flex justify-end gap-2">
+        <button
+          id="copy-summary-modal-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-semibold cursor-pointer"
+        >
+          Copy Summary
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Module Script -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, off } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // =========================================================================
+    // 1. CONSTANTS, COLOR PALETTE THEMES & DATE HELPERS
+    // =========================================================================
+    const LOCAL_STATE_KEY = "study_group_tracker_vibrant_v1";
+    const SYNC_SETTINGS_KEY = "study_group_tracker_rtdb_sync_v1";
+    const DEFAULT_ROOM_CODE = "default-group";
+    const POKE_EMOJIS = ["🔥", "👏", "🚀", "⚡"];
+
+    const CARD_THEMES = [
+      {
+        topBar: "from-indigo-500 via-violet-500 to-purple-500",
+        border: "border-indigo-200/90",
+        avatarBg: "bg-gradient-to-br from-indigo-100 to-violet-100 border-indigo-200",
+        tagBg: "bg-indigo-100 text-indigo-800",
+        addBtn: "bg-indigo-100 hover:bg-indigo-200 text-indigo-800"
+      },
+      {
+        topBar: "from-emerald-500 via-teal-500 to-cyan-500",
+        border: "border-emerald-200/90",
+        avatarBg: "bg-gradient-to-br from-emerald-100 to-teal-100 border-emerald-200",
+        tagBg: "bg-emerald-100 text-emerald-800",
+        addBtn: "bg-emerald-100 hover:bg-emerald-200 text-emerald-800"
+      },
+      {
+        topBar: "from-amber-500 via-orange-500 to-rose-500",
+        border: "border-amber-200/90",
+        avatarBg: "bg-gradient-to-br from-amber-100 to-orange-100 border-amber-200",
+        tagBg: "bg-amber-100 text-amber-800",
+        addBtn: "bg-amber-100 hover:bg-amber-200 text-amber-800"
+      },
+      {
+        topBar: "from-violet-500 via-fuchsia-500 to-pink-500",
+        border: "border-fuchsia-200/90",
+        avatarBg: "bg-gradient-to-br from-violet-100 to-fuchsia-100 border-fuchsia-200",
+        tagBg: "bg-fuchsia-100 text-fuchsia-800",
+        addBtn: "bg-fuchsia-100 hover:bg-fuchsia-200 text-fuchsia-800"
+      }
+    ];
+
+    function formatDateKey(dateObj = new Date()) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function addDaysToDateKey(dateKey, deltaDays) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      dt.setDate(dt.getDate() + deltaDays);
+      return formatDateKey(dt);
+    }
+
+    function formatPrettyDate(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    function formatShortWeekday(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString("en-US", { weekday: "short" });
+    }
+
+    function formatShortDayNum(dateKey) {
+      const parts = dateKey.split("-");
+      return `${Number(parts[1])}/${Number(parts[2])}`;
+    }
+
+    function generateId(prefix = "id") {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+      }
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // =========================================================================
+    // 2. CONFETTI CELEBRATION ENGINE
+    // =========================================================================
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function triggerConfettiBurst(count = 75) {
+      resizeConfettiCanvas();
+      const colors = ["#4f46e5", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
+      const originX = window.innerWidth * 0.5;
+      const originY = window.innerHeight * 0.35;
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 8;
+        confettiParticles.push({
+          x: originX + (Math.random() - 0.5) * 80,
+          y: originY + (Math.random() - 0.5) * 40,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.012
+        });
+      }
+
+      if (!confettiAnimId) {
+        stepConfetti();
+      }
+    }
+
+    function stepConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.vx *= 0.99;
+        p.rotation += p.vRot;
+        p.alpha -= p.decay;
+
+        if (p.alpha > 0) {
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, p.alpha);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate((p.rotation * Math.PI) / 180);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          confettiCtx.restore();
+        }
+      });
+
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 30);
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(stepConfetti);
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiAnimId = null;
+      }
+    }
+
+    window.addEventListener("resize", resizeConfettiCanvas);
+
+    // =========================================================================
+    // 3. INITIAL STATE & DATA NORMALIZATION
+    // =========================================================================
+    let activeDate = formatDateKey();
+    let filterMemberId = "ALL";
+    let filterStatus = "ALL";
+    let appState = null;
+
+    function createInitialState(todayKey = formatDateKey()) {
+      const m1 = generateId("mem");
+      const m2 = generateId("mem");
+      const m3 = generateId("mem");
+
+      return {
+        members: [
+          {
+            id: m1,
+            name: "Aarav Sharma",
+            avatar: "🦁",
+            tag: "PYQ Hunter",
+            role: "Ancient Rajasthan Civilization",
+            defaultTargetHours: 6.0
+          },
+          {
+            id: m2,
+            name: "Diya Patel",
+            avatar: "🦊",
+            tag: "Map Master",
+            role: "Indian Geography (Physical)",
+            defaultTargetHours: 6.5
+          },
+          {
+            id: m3,
+            name: "Kabir Verma",
+            avatar: "🦅",
+            tag: "Polity Pro",
+            role: "Indian Polity (Executive branch)",
+            defaultTargetHours: 6.0
+          }
+        ],
+        logsByDate: {
+          [todayKey]: {
+            [m1]: {
+              dayOff: false,
+              targetHours: 6.0,
+              actualHours: 4.5,
+              targetMet: false,
+              notes: "Reviewing Kalibangan, Ahar, and Ganeshwar civilization sites.",
+              pokes: { "🔥": 2, "👏": 1, "🚀": 1, "⚡": 0 },
+              topics: [
+                { id: generateId("top"), title: "Ancient Rajasthan Civilization: Kalibangan & Ahar culture notes", done: true },
+                { id: generateId("top"), title: "Ancient Rajasthan Civilization: Bairath & Ganeshwar PYQ drill", done: false }
+              ]
+            },
+            [m2]: {
+              dayOff: false,
+              targetHours: 6.5,
+              actualHours: 6.5,
+              targetMet: true,
+              notes: "Completed Himalayan ranges and major passes.",
+              pokes: { "🔥": 3, "👏": 2, "🚀": 1, "⚡": 1 },
+              topics: [
+                { id: generateId("top"), title: "Indian Geography (Physical): Himalayas, passes & river valleys", done: true },
+                { id: generateId("top"), title: "Indian Geography (Physical): Peninsular plateau & coastal plains", done: true }
+              ]
+            },
+            [m3]: {
+              dayOff: false,
+              targetHours: 6.0,
+              actualHours: 3.5,
+              targetMet: false,
+              notes: "Working through Executive branch articles.",
+              pokes: { "🔥": 1, "👏": 2, "🚀": 0, "⚡": 1 },
+              topics: [
+                { id: generateId("top"), title: "Indian Polity (Executive branch): President powers & ordinance", done: true },
+                { id: generateId("top"), title: "Indian Polity (Executive branch): Prime Minister & Council of Ministers", done: false }
+              ]
+            }
+          }
+        },
+        updatedAt: Date.now()
+      };
+    }
+
+    function createDefaultPokes() {
+      return { "🔥": 0, "👏": 0, "🚀": 0, "⚡": 0 };
+    }
+
+    function createDefaultMemberLog(member, dateKey) {
+      const targetHours = Number.isFinite(Number(member?.defaultTargetHours))
+        ? Number(member.defaultTargetHours)
+        : 6.0;
+      return {
+        dateKey,
+        dayOff: false,
+        targetHours,
+        actualHours: 0,
+        targetMet: false,
+        notes: "",
+        pokes: createDefaultPokes(),
+        topics: []
+      };
+    }
+
+    function normalizeState(raw) {
+      const fallback = createInitialState(activeDate);
+      if (!raw || typeof raw !== "object") return fallback;
+
+      const defaultAvatars = ["🦁", "🦊", "🦅", "🐼", "🐯", "🦉"];
+      const defaultTags = ["PYQ Hunter", "Map Master", "Polity Pro", "Speed Runner", "Night Owl", "Focus Champ"];
+
+      const members = Array.isArray(raw.members)
+        ? raw.members
+            .filter(m => m && typeof m === "object")
+            .map((m, idx) => ({
+              id: typeof m.id === "string" && m.id.trim() ? m.id.trim() : generateId(`mem_${idx}`),
+              name: typeof m.name === "string" && m.name.trim() ? m.name.trim() : `Member ${idx + 1}`,
+              avatar: typeof m.avatar === "string" && m.avatar.trim()
+                ? m.avatar.trim()
+                : defaultAvatars[idx % defaultAvatars.length],
+              tag: typeof m.tag === "string" && m.tag.trim()
+                ? m.tag.trim()
+                : defaultTags[idx % defaultTags.length],
+              role: typeof m.role === "string" ? m.role.trim() : "",
+              defaultTargetHours: Number.isFinite(Number(m.defaultTargetHours))
+                ? Math.max(0, Math.min(24, Number(m.defaultTargetHours)))
+                : 6.0
+            }))
+        : fallback.members;
+
+      const logsByDate = {};
+      if (raw.logsByDate && typeof raw.logsByDate === "object") {
+        Object.entries(raw.logsByDate).forEach(([dateKey, memberMap]) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !memberMap || typeof memberMap !== "object") return;
+          logsByDate[dateKey] = {};
+          Object.entries(memberMap).forEach(([memId, entry]) => {
+            if (!entry || typeof entry !== "object") return;
+            const topics = Array.isArray(entry.topics)
+              ? entry.topics
+                  .filter(t => t && typeof t === "object")
+                  .map((t, tIdx) => ({
+                    id: typeof t.id === "string" && t.id.trim() ? t.id.trim() : generateId(`top_${tIdx}`),
+                    title: typeof t.title === "string" ? t.title : "",
+                    done: Boolean(t.done)
+                  }))
+              : [];
+
+            const pokes = createDefaultPokes();
+            if (entry.pokes && typeof entry.pokes === "object") {
+              POKE_EMOJIS.forEach(em => {
+                pokes[em] = Math.max(0, Number(entry.pokes[em]) || 0);
+              });
+            }
+
+            logsByDate[dateKey][memId] = {
+              dayOff: Boolean(entry.dayOff),
+              targetHours: Number.isFinite(Number(entry.targetHours))
+                ? Math.max(0, Math.min(24, Number(entry.targetHours)))
+                : 6.0,
+              actualHours: Number.isFinite(Number(entry.actualHours))
+                ? Math.max(0, Math.min(24, Number(entry.actualHours)))
+                : 0,
+              targetMet: Boolean(entry.targetMet),
+              notes: typeof entry.notes === "string" ? entry.notes : "",
+              pokes,
+              topics
+            };
+          });
+        });
+      }
+
+      return {
+        members,
+        logsByDate,
+        updatedAt: Number(raw.updatedAt) || Date.now()
+      };
+    }
+
+    function ensureMemberDayLog(stateObj, dateKey, member) {
+      if (!stateObj.logsByDate[dateKey]) {
+        stateObj.logsByDate[dateKey] = {};
+      }
+      if (!stateObj.logsByDate[dateKey][member.id]) {
+        stateObj.logsByDate[dateKey][member.id] = createDefaultMemberLog(member, dateKey);
+      }
+      if (!stateObj.logsByDate[dateKey][member.id].pokes) {
+        stateObj.logsByDate[dateKey][member.id].pokes = createDefaultPokes();
+      }
+      return stateObj.logsByDate[dateKey][member.id];
+    }
+
+    // =========================================================================
+    // 4. STREAKS, XP & CHAMP CALCULATIONS
+    // =========================================================================
+    function isDayLogSuccessful(entry) {
+      if (!entry || entry.dayOff) return false;
+      const tTotal = Array.isArray(entry.topics) ? entry.topics.length : 0;
+      const tDone = Array.isArray(entry.topics) ? entry.topics.filter(t => t.done).length : 0;
+      const topicsOk = tTotal > 0 ? tDone === tTotal : false;
+      return Boolean(entry.targetMet) && topicsOk;
+    }
+
+    function computeMemberStreak(memberId, anchorDateKey) {
+      let streak = 0;
+      let cursor = anchorDateKey;
+      for (let i = 0; i < 60; i++) {
+        const dayMap = appState.logsByDate[cursor];
+        const entry = dayMap && dayMap[memberId];
+        if (!entry) {
+          if (i === 0) {
+            cursor = addDaysToDateKey(cursor, -1);
+            continue;
+          }
+          break;
+        }
+        if (entry.dayOff) {
+          cursor = addDaysToDateKey(cursor, -1);
+          continue;
+        }
+        if (isDayLogSuccessful(entry)) {
+          streak++;
+          cursor = addDaysToDateKey(cursor, -1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function computeMemberXpAndDayScore(member, dateKey) {
+      let totalXp = 0;
+      let dayScore = 0;
+
+      Object.entries(appState.logsByDate).forEach(([dk, dayMap]) => {
+        const entry = dayMap && dayMap[member.id];
+        if (!entry || entry.dayOff) return;
+        const doneCount = Array.isArray(entry.topics) ? entry.topics.filter(t => t.done).length : 0;
+        const hrs = Math.max(0, Number(entry.actualHours) || 0);
+        const targetBonus = entry.targetMet ? 40 : 0;
+        const pokeCount = entry.pokes
+          ? Object.values(entry.pokes).reduce((acc, v) => acc + (Number(v) || 0), 0)
+          : 0;
+
+        const pts = doneCount * 25 + Math.round(hrs * 10) + targetBonus + pokeCount * 5;
+        totalXp += pts;
+        if (dk === dateKey) {
+          dayScore = pts;
+        }
+      });
+
+      return { totalXp, dayScore };
+    }
+
+    // =========================================================================
+    // 5. FIREBASE REAL-TIME DATABASE SYNC & CONFIG PARSER
+    // =========================================================================
+    let syncSettings = {
+      roomCode: DEFAULT_ROOM_CODE,
+      firebaseConfig: null,
+      enabled: false
+    };
+    let liveSyncConnected = false;
+    let rtdbInstance = null;
+    let rtdbRef = null;
+    let rtdbListenerFn = null;
+    let isApplyingRemoteSnapshot = false;
+
+    function parseFlexibleFirebaseConfig(inputStr) {
+      const trimmed = String(inputStr || "").trim();
+      if (!trimmed) {
+        throw new Error("Please paste your Firebase configuration object.");
+      }
+
+      let candidate = trimmed;
+      const eqIdx = candidate.indexOf("=");
+      if (/^\s*(const|let|var)\s+[a-zA-Z0-9_$]+\s*=/.test(candidate) && eqIdx !== -1) {
+        candidate = candidate.slice(eqIdx + 1).trim();
+      }
+      if (candidate.endsWith(";")) {
+        candidate = candidate.slice(0, -1).trim();
+      }
+
+      try {
+        const obj = JSON.parse(candidate);
+        if (obj && typeof obj === "object") return obj;
+      } catch (_) {}
+
+      const jsonified = candidate
+        .replace(/\/\/[^\n]*/g, "")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/,\s*([}\]])/g, "$1")
+        .replace(/([{,]\s*)([a-zA-Z0-9_$-]+)\s*:/g, '$1"$2":')
+        .replace(/'([^'\\]*(\\.[^'\\]*)*)'/g, '"$1"');
+
+      const parsed = JSON.parse(jsonified);
+      if (!parsed || typeof parsed !== "object") {
+        throw new Error("Config must be a valid object.");
+      }
+      return parsed;
+    }
+
+    function loadSyncSettings() {
+      let savedRoom = DEFAULT_ROOM_CODE;
+      let savedConfig = null;
+      let savedEnabled = false;
+
+      try {
+        const raw = localStorage.getItem(SYNC_SETTINGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.roomCode === "string" && parsed.roomCode.trim()) {
+              savedRoom = parsed.roomCode.trim();
+            }
+            if (parsed.firebaseConfig && typeof parsed.firebaseConfig === "object") {
+              savedConfig = parsed.firebaseConfig;
+            }
+            savedEnabled = Boolean(parsed.enabled && savedConfig);
+          }
+        }
+      } catch (err) {
+        console.warn("Failed reading sync settings:", err);
+      }
+
+      syncSettings = {
+        roomCode: savedRoom,
+        firebaseConfig: savedConfig,
+        enabled: savedEnabled
+      };
+    }
+
+    function saveSyncSettingsToStorage() {
+      try {
+        localStorage.setItem(SYNC_SETTINGS_KEY, JSON.stringify({
+          roomCode: syncSettings.roomCode,
+          firebaseConfig: syncSettings.firebaseConfig,
+          enabled: syncSettings.enabled
+        }));
+      } catch (err) {
+        console.warn("Failed saving sync settings:", err);
+      }
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STATE_KEY);
+        if (raw) {
+          return normalizeState(JSON.parse(raw));
+        }
+      } catch (err) {
+        console.warn("Failed reading local state:", err);
+      }
+      return createInitialState(activeDate);
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn("Failed saving local state:", err);
+      }
+    }
+
+    function getSanitizedRoomCode() {
+      return (syncSettings.roomCode || DEFAULT_ROOM_CODE)
+        .trim()
+        .replace(/[.#$[\]/]/g, "_") || DEFAULT_ROOM_CODE;
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById("sync-status-badge");
+      const dot = document.getElementById("sync-status-dot");
+      const text = document.getElementById("sync-status-text");
+      const roomLabel = document.getElementById("summary-room-label");
+
+      const roomStr = syncSettings.roomCode || DEFAULT_ROOM_CODE;
+      roomLabel.textContent = `Room: ${roomStr}`;
+
+      if (liveSyncConnected && syncSettings.enabled) {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+        text.textContent = `Live Sync • ${roomStr}`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300";
+        dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        text.textContent = "Local Mode";
+      }
+    }
+
+    async function teardownRtdbSync() {
+      if (rtdbRef && rtdbListenerFn) {
+        try {
+          off(rtdbRef, "value", rtdbListenerFn);
+        } catch (_) {}
+      }
+      rtdbRef = null;
+      rtdbListenerFn = null;
+      rtdbInstance = null;
+      liveSyncConnected = false;
+      updateSyncBadge();
+    }
+
+    async function connectRtdbSync() {
+      await teardownRtdbSync();
+
+      const cfg = syncSettings.firebaseConfig;
+      if (!syncSettings.enabled || !cfg || typeof cfg !== "object" || !cfg.apiKey || !cfg.projectId) {
+        updateSyncBadge();
+        return;
+      }
+
+      if (!cfg.databaseURL) {
+        showToast("Add databaseURL in Firebase config for Realtime Database sync.", "warn");
+        updateSyncBadge();
+        return;
+      }
+
+      try {
+        const safeRoom = getSanitizedRoomCode();
+        const appName = `sgt_rtdb_${safeRoom}`;
+        const existingApp = getApps().find(a => a.name === appName);
+        if (existingApp) {
+          try { await deleteApp(existingApp); } catch (_) {}
+        }
+
+        const firebaseApp = initializeApp(cfg, appName);
+        rtdbInstance = getDatabase(firebaseApp);
+        rtdbRef = ref(rtdbInstance, `studyRooms/${safeRoom}`);
+
+        const snap = await get(rtdbRef);
+        if (!snap.exists()) {
+          await set(rtdbRef, {
+            ...appState,
+            updatedAt: Date.now()
+          });
+        } else {
+          const remoteState = normalizeState(snap.val());
+          if ((remoteState.updatedAt || 0) >= (appState.updatedAt || 0)) {
+            appState = remoteState;
+            saveLocalState();
+            renderAll();
+          } else {
+            await set(rtdbRef, {
+              ...appState,
+              updatedAt: Date.now()
+            });
+          }
+        }
+
+        liveSyncConnected = true;
+        updateSyncBadge();
+
+        rtdbListenerFn = (snapshot) => {
+          if (!snapshot.exists()) return;
+          const incoming = normalizeState(snapshot.val());
+          const localTs = Number(appState.updatedAt) || 0;
+          const remoteTs = Number(incoming.updatedAt) || 0;
+
+          if (remoteTs > localTs) {
+            isApplyingRemoteSnapshot = true;
+            appState = incoming;
+            saveLocalState();
+            renderAll();
+            isApplyingRemoteSnapshot = false;
+          }
+        };
+
+        onValue(
+          rtdbRef,
+          rtdbListenerFn,
+          (err) => {
+            console.error("Realtime Database listener error:", err);
+            liveSyncConnected = false;
+            updateSyncBadge();
+            showToast("Sync interrupted. Check RTDB rules or stay in Local Mode.", "warn");
+          }
+        );
+      } catch (err) {
+        console.error("Realtime Database connection failed:", err);
+        liveSyncConnected = false;
+        updateSyncBadge();
+        showToast("Could not connect to Firebase RTDB. Running in Local Mode.", "warn");
+      }
+    }
+
+    async function pushStateChange(options = { reRender: true }) {
+      appState.updatedAt = Date.now();
+      saveLocalState();
+
+      if (options.reRender !== false) {
+        renderAll();
+      }
+
+      if (!isApplyingRemoteSnapshot && liveSyncConnected && syncSettings.enabled && rtdbRef) {
+        try {
+          await set(rtdbRef, appState);
+        } catch (err) {
+          console.error("Failed pushing to RTDB:", err);
+          showToast("Cloud sync push failed; saved locally.", "warn");
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. TOASTS & CLIPBOARD HELPERS
+    // =========================================================================
+    function showToast(message, variant = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+
+      let styleClass = "bg-indigo-950 text-white border border-indigo-700";
+      if (variant === "success") {
+        styleClass = "bg-emerald-700 text-white border border-emerald-500";
+      } else if (variant === "warn") {
+        styleClass = "bg-amber-700 text-white border border-amber-500";
+      } else if (variant === "error") {
+        styleClass = "bg-rose-700 text-white border border-rose-500";
+      }
+
+      toast.className = `${styleClass} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold pointer-events-auto transition-opacity duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    function copyTextToClipboard(text, successMsg = "Copied to clipboard.") {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg, "success"),
+          () => execCopyFallback(text, successMsg)
+        );
+      } else {
+        execCopyFallback(text, successMsg);
+      }
+    }
+
+    function execCopyFallback(text, successMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(successMsg, "success");
+      } catch (_) {
+        openSummaryModal(text);
+      }
+    }
+
+    // =========================================================================
+    // 7. FILTERING, METRICS & CHAMP OF THE DAY
+    // =========================================================================
+    function getFilteredMembers() {
+      return appState.members.filter(member => {
+        if (filterMemberId !== "ALL" && member.id !== filterMemberId) {
+          return false;
+        }
+        const log = ensureMemberDayLog(appState, activeDate, member);
+        if (filterStatus === "DAY_OFF") return Boolean(log.dayOff);
+        if (filterStatus === "COMPLETED") {
+          if (log.dayOff) return false;
+          const total = log.topics.length;
+          const done = log.topics.filter(t => t.done).length;
+          return total > 0 && done === total && Boolean(log.targetMet);
+        }
+        if (filterStatus === "PENDING") {
+          if (log.dayOff) return false;
+          const hasUndoneTopic = log.topics.some(t => !t.done);
+          return hasUndoneTopic || !log.targetMet;
+        }
+        return true;
+      });
+    }
+
+    function getChampOfTheDay() {
+      let best = null;
+      appState.members.forEach(m => {
+        const log = ensureMemberDayLog(appState, activeDate, m);
+        if (log.dayOff) return;
+        const { dayScore } = computeMemberXpAndDayScore(m, activeDate);
+        if (dayScore > 0 && (!best || dayScore > best.dayScore)) {
+          best = { member: m, dayScore };
+        }
+      });
+      return best;
+    }
+
+    function renderSummaryBar() {
+      const totalMembers = appState.members.length;
+      let dayOffCount = 0;
+      let activeCount = 0;
+      let totalTopics = 0;
+      let completedTopics = 0;
+      let targetsMetCount = 0;
+      let totalTargetHours = 0;
+      let totalActualHours = 0;
+
+      appState.members.forEach(member => {
+        const log = ensureMemberDayLog(appState, activeDate, member);
+        if (log.dayOff) {
+          dayOffCount++;
+        } else {
+          activeCount++;
+          totalTargetHours += Number(log.targetHours) || 0;
+          totalActualHours += Number(log.actualHours) || 0;
+          if (log.targetMet) targetsMetCount++;
+        }
+        totalTopics += log.topics.length;
+        completedTopics += log.topics.filter(t => t.done).length;
+      });
+
+      const pct = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
+      const pendingTopics = Math.max(0, totalTopics - completedTopics);
+
+      document.getElementById("summary-total-members").textContent = String(totalMembers);
+      document.getElementById("summary-active-dayoff").textContent = `${activeCount} active • ${dayOffCount} off`;
+      document.getElementById("summary-topics-count").textContent = `${completedTopics} / ${totalTopics}`;
+      document.getElementById("summary-topics-pct").textContent = `${pct}%`;
+      document.getElementById("summary-pending-count").textContent = `${pendingTopics} left`;
+      document.getElementById("summary-topics-bar").style.width = `${pct}%`;
+
+      document.getElementById("summary-targets-met").textContent = `${targetsMetCount} / ${activeCount}`;
+      document.getElementById("summary-hours-logged").textContent = `${totalActualHours.toFixed(1)}h / ${totalTargetHours.toFixed(1)}h`;
+
+      const todayKey = formatDateKey();
+      document.getElementById("summary-date-short").textContent =
+        activeDate === todayKey ? "Today" : formatShortWeekday(activeDate) + " " + formatShortDayNum(activeDate);
+
+      const champ = getChampOfTheDay();
+      const champNameEl = document.getElementById("summary-champ-name");
+      const champXpEl = document.getElementById("summary-champ-xp");
+      if (champ) {
+        champNameEl.textContent = `${champ.member.avatar} ${champ.member.name}`;
+        champXpEl.textContent = `+${champ.dayScore} XP today`;
+      } else {
+        champNameEl.textContent = "Complete tasks to lead";
+        champXpEl.textContent = "0 XP";
+      }
+    }
+
+    function renderMemberFilterDropdown() {
+      const select = document.getElementById("member-filter-select");
+      const currentVal = filterMemberId;
+      select.innerHTML = `<option value="ALL">All Members (${appState.members.length})</option>`;
+      appState.members.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = `${m.avatar} ${m.name}`;
+        if (m.id === currentVal) opt.selected = true;
+        select.appendChild(opt);
+      });
+      if (!appState.members.some(m => m.id === filterMemberId)) {
+        filterMemberId = "ALL";
+        select.value = "ALL";
+      }
+    }
+
+    function renderStatusFilterButtons() {
+      const activeStyles = {
+        ALL: "bg-indigo-600 text-white shadow-xs",
+        PENDING: "bg-amber-500 text-white shadow-xs",
+        COMPLETED: "bg-emerald-600 text-white shadow-xs",
+        DAY_OFF: "bg-violet-600 text-white shadow-xs"
+      };
+      const idleStyles = {
+        ALL: "bg-indigo-50 text-indigo-800 hover:bg-indigo-100",
+        PENDING: "bg-amber-50 text-amber-800 hover:bg-amber-100",
+        COMPLETED: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+        DAY_OFF: "bg-violet-50 text-violet-800 hover:bg-violet-100"
+      };
+
+      document.querySelectorAll(".status-filter-btn").forEach(btn => {
+        const key = btn.dataset.statusFilter;
+        const cls = key === filterStatus ? activeStyles[key] : idleStyles[key];
+        btn.className = `status-filter-btn btn-pop px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${cls}`;
+      });
+    }
+
+    // =========================================================================
+    // 8. VIBRANT MEMBER CARDS RENDERING
+    // =========================================================================
+    function renderMembersGrid() {
+      const grid = document.getElementById("members-grid");
+      const visibleMembers = getFilteredMembers();
+      const champ = getChampOfTheDay();
+
+      document.getElementById("visible-members-count").textContent =
+        `Showing ${visibleMembers.length} of ${appState.members.length}`;
+
+      if (appState.members.length === 0) {
+        grid.innerHTML = `
+          <div class="lg:col-span-2 bg-white/95 rounded-2xl border border-indigo-200 p-8 text-center space-y-3 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900">No members in your study squad</h3>
+            <p class="text-xs text-slate-600 max-w-md mx-auto">
+              Click "+ Add Member" to add study partners with custom avatars, fun tags, and daily targets.
+            </p>
+            <button
+              type="button"
+              onclick="document.getElementById('add-member-btn').click()"
+              class="btn-pop px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold cursor-pointer"
+            >
+              + Add Member
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (visibleMembers.length === 0) {
+        grid.innerHTML = `
+          <div class="lg:col-span-2 bg-white/95 rounded-2xl border border-indigo-200 p-8 text-center space-y-2 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900">No members match this filter</h3>
+            <p class="text-xs text-slate-600">Switch filters or click Reset to view everyone.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = "";
+
+      visibleMembers.forEach((member, idx) => {
+        const theme = CARD_THEMES[idx % CARD_THEMES.length];
+        const log = ensureMemberDayLog(appState, activeDate, member);
+        const doneCount = log.topics.filter(t => t.done).length;
+        const totalCount = log.topics.length;
+        const streak = computeMemberStreak(member.id, activeDate);
+        const { totalXp } = computeMemberXpAndDayScore(member, activeDate);
+        const isChamp = Boolean(champ && champ.member.id === member.id);
+        const isCompletedDay = !log.dayOff && totalCount > 0 && doneCount === totalCount && Boolean(log.targetMet);
+
+        let statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">Active</span>`;
+        if (log.dayOff) {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">Day Off</span>`;
+        } else if (isCompletedDay) {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">Completed</span>`;
+        }
+
+        const topicsHtml = log.topics.map((topic, tIdx) => `
+          <div class="flex items-center gap-2 p-2.5 rounded-xl border ${topic.done ? "bg-emerald-50/80 border-emerald-200" : "bg-slate-50/90 border-slate-200/90"} transition">
+            <input
+              type="checkbox"
+              data-action="toggle-topic"
+              data-member-id="${escapeHtml(member.id)}"
+              data-topic-id="${escapeHtml(topic.id)}"
+              ${topic.done ? "checked" : ""}
+              aria-label="Mark topic ${tIdx + 1} done"
+              class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+            />
+            <span class="text-[11px] font-bold text-slate-400 w-4 shrink-0">${tIdx + 1}.</span>
+            <input
+              type="text"
+              data-action="topic-title"
+              data-member-id="${escapeHtml(member.id)}"
+              data-topic-id="${escapeHtml(topic.id)}"
+              value="${escapeHtml(topic.title)}"
+              placeholder="Enter study topic..."
+              class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm ${topic.done ? "line-through text-emerald-800/70 font-medium" : "text-slate-900 font-medium"} focus:bg-white focus:px-2 focus:py-1 focus:rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+            ${!topic.done ? `
+              <button
+                type="button"
+                data-action="carry-forward-topic"
+                data-member-id="${escapeHtml(member.id)}"
+                data-topic-id="${escapeHtml(topic.id)}"
+                title="Carry forward pending topic to next day"
+                class="btn-pop px-2 py-1 rounded-lg text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 shrink-0 cursor-pointer"
+              >
+                Carry Forward
+              </button>
+            ` : ""}
+            <button
+              type="button"
+              data-action="remove-topic"
+              data-member-id="${escapeHtml(member.id)}"
+              data-topic-id="${escapeHtml(topic.id)}"
+              title="Remove topic"
+              class="btn-pop px-1.5 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer"
+            >
+              Remove
+            </button>
+          </div>
+        `).join("");
+
+        const pokesHtml = POKE_EMOJIS.map(em => {
+          const count = Number(log.pokes?.[em]) || 0;
+          return `
+            <button
+              type="button"
+              data-action="poke-member"
+              data-member-id="${escapeHtml(member.id)}"
+              data-poke-emoji="${escapeHtml(em)}"
+              title="Send ${em} reaction"
+              class="btn-pop inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-indigo-200/80 bg-gradient-to-r from-white to-indigo-50/70 hover:from-indigo-50 hover:to-violet-100 text-xs cursor-pointer"
+            >
+              <span>${em}</span>
+              <span class="text-[11px] font-bold text-indigo-900">${count}</span>
+            </button>
+          `;
+        }).join("");
+
+        const card = document.createElement("article");
+        card.className = `bg-white/95 rounded-2xl border ${isChamp ? "border-amber-400 ring-2 ring-amber-200/80" : theme.border} shadow-sm flex flex-col justify-between overflow-hidden`;
+        card.innerHTML = `
+          <div>
+            <!-- Colorful Top Accent Bar -->
+            <div class="h-1.5 w-full bg-gradient-to-r ${theme.topBar}"></div>
+
+            <!-- Card Header -->
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl ${theme.avatarBg} border flex items-center justify-center text-2xl shrink-0 select-none shadow-2xs">
+                  ${escapeHtml(member.avatar)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${escapeHtml(member.name)}</h3>
+                    ${isChamp ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-amber-200 to-yellow-100 text-amber-950 border border-amber-400">🏆 Champ</span>` : ""}
+                    ${statusBadgeHtml}
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-1.5 flex-wrap text-[11px]">
+                    <span class="px-2.5 py-0.5 rounded-full ${theme.tagBg} font-bold">${escapeHtml(member.tag || "Study Buddy")}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold">🔥 ${streak}d streak</span>
+                    <span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-bold">⭐ ${totalXp} XP</span>
+                  </div>
+                  ${member.role ? `<p class="text-xs font-medium text-slate-600 mt-1.5 truncate">${escapeHtml(member.role)}</p>` : ""}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  data-action="edit-member"
+                  data-member-id="${escapeHtml(member.id)}"
+                  class="btn-pop px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-800 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  data-action="remove-member"
+                  data-member-id="${escapeHtml(member.id)}"
+                  class="btn-pop px-2.5 py-1 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            <!-- Study Hours Target, Evening Tick & Day Off Bar -->
+            <div class="px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50 via-indigo-50/40 to-violet-50/40 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div class="flex items-center gap-3 flex-wrap">
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <span>Target (h):</span>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="24"
+                    data-action="target-hours"
+                    data-member-id="${escapeHtml(member.id)}"
+                    value="${Number(log.targetHours) || 0}"
+                    ${log.dayOff ? "disabled" : ""}
+                    class="w-16 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-bold text-indigo-950 disabled:opacity-50 focus:border-indigo-500 focus:outline-none"
+                  />
+                </label>
+
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <span>Logged (h):</span>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="24"
+                    data-action="actual-hours"
+                    data-member-id="${escapeHtml(member.id)}"
+                    value="${Number(log.actualHours) || 0}"
+                    ${log.dayOff ? "disabled" : ""}
+                    class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 disabled:opacity-50 focus:border-indigo-500 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${log.targetMet ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-white border-slate-300 text-slate-800"} text-xs font-semibold cursor-pointer select-none ${log.dayOff ? "opacity-50" : ""}">
+                  <input
+                    type="checkbox"
+                    data-action="toggle-target-met"
+                    data-member-id="${escapeHtml(member.id)}"
+                    ${log.targetMet ? "checked" : ""}
+                    ${log.dayOff ? "disabled" : ""}
+                    class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span>Target Met</span>
+                </label>
+
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${log.dayOff ? "bg-amber-200 border-amber-400 text-amber-950" : "bg-white border-slate-300 text-slate-700"} text-xs font-semibold cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    data-action="toggle-day-off"
+                    data-member-id="${escapeHtml(member.id)}"
+                    ${log.dayOff ? "checked" : ""}
+                    class="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                  />
+                  <span>Day Off</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Topics List -->
+            <div class="p-4 sm:p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Daily Topics (${doneCount}/${totalCount} Done)
+                </span>
+                <button
+                  type="button"
+                  data-action="add-topic"
+                  data-member-id="${escapeHtml(member.id)}"
+                  class="btn-pop px-3 py-1 rounded-xl ${theme.addBtn} text-xs font-bold cursor-pointer"
+                >
+                  + Add Topic
+                </button>
+              </div>
+
+              ${log.dayOff ? `
+                <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+                  <strong>Day Off</strong> active for ${escapeHtml(formatPrettyDate(activeDate))}. Streak stays protected.
+                </div>
+              ` : ""}
+
+              <div class="space-y-2">
+                ${topicsHtml || `
+                  <div class="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/30 p-3.5 text-center text-xs text-slate-500">
+                    No topics added yet. Click "+ Add Topic" to schedule tasks.
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer: Pokes & Evening Note -->
+          <div class="px-4 sm:px-5 pb-4 pt-2.5 border-t border-slate-100 bg-slate-50/40 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-semibold text-slate-600">Squad Pokes:</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${pokesHtml}
+              </div>
+            </div>
+
+            <input
+              type="text"
+              data-action="member-note"
+              data-member-id="${escapeHtml(member.id)}"
+              value="${escapeHtml(log.notes)}"
+              placeholder="Evening note or key takeaway..."
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 9. WEEKLY CONSISTENCY TABLE RENDERING
+    // =========================================================================
+    function renderWeeklyTable() {
+      const thead = document.getElementById("weekly-table-head");
+      const tbody = document.getElementById("weekly-table-body");
+      const rangeLabel = document.getElementById("weekly-range-label");
+
+      const weekDates = [];
+      for (let offset = -6; offset <= 0; offset++) {
+        weekDates.push(addDaysToDateKey(activeDate, offset));
+      }
+      rangeLabel.textContent = `${formatPrettyDate(weekDates[0])} — ${formatPrettyDate(weekDates[6])}`;
+
+      thead.innerHTML = `
+        <tr>
+          <th scope="col" class="py-3 px-4 text-left font-bold text-slate-700">Member</th>
+          ${weekDates.map(dk => `
+            <th scope="col" class="py-3 px-2.5 text-center font-bold ${dk === activeDate ? "text-indigo-800 bg-indigo-100/70" : "text-slate-700"}">
+              <div>${formatShortWeekday(dk)}</div>
+              <div class="text-[11px] font-medium text-slate-500">${formatShortDayNum(dk)}</div>
+            </th>
+          `).join("")}
+          <th scope="col" class="py-3 px-4 text-right font-bold text-slate-700">Weekly</th>
+        </tr>
+      `;
+
+      if (appState.members.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-6 px-4 text-center text-xs text-slate-500">
+              Add members to track weekly consistency.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = appState.members.map(member => {
+        let metDays = 0;
+        let evalDays = 0;
+
+        const cellsHtml = weekDates.map(dk => {
+          const entry = appState.logsByDate[dk] && appState.logsByDate[dk][member.id];
+          if (!entry) {
+            return `<td class="py-2.5 px-2.5 text-center ${dk === activeDate ? "bg-indigo-50/40" : ""}"><span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium text-slate-400 bg-slate-100">—</span></td>`;
+          }
+          if (entry.dayOff) {
+            return `<td class="py-2.5 px-2.5 text-center ${dk === activeDate ? "bg-indigo-50/40" : ""}"><span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">Day Off</span></td>`;
+          }
+          evalDays++;
+          if (isDayLogSuccessful(entry)) {
+            metDays++;
+            return `<td class="py-2.5 px-2.5 text-center ${dk === activeDate ? "bg-indigo-50/40" : ""}"><span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">Met</span></td>`;
+          }
+          return `<td class="py-2.5 px-2.5 text-center ${dk === activeDate ? "bg-indigo-50/40" : ""}"><span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-300">Missed</span></td>`;
+        }).join("");
+
+        return `
+          <tr class="hover:bg-indigo-50/30 transition">
+            <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+              <span>${escapeHtml(member.avatar)} ${escapeHtml(member.name)}</span>
+            </td>
+            ${cellsHtml}
+            <td class="py-3 px-4 text-right font-bold text-indigo-900 whitespace-nowrap">
+              ${evalDays > 0 ? `${metDays}/${evalDays}d` : "—"}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      document.getElementById("active-date-input").value = activeDate;
+      renderMemberFilterDropdown();
+      renderStatusFilterButtons();
+      renderSummaryBar();
+      renderMembersGrid();
+      renderWeeklyTable();
+      updateSyncBadge();
+    }
+
+    // =========================================================================
+    // 10. EVENT DELEGATION FOR CARDS, TOPICS & POKES
+    // =========================================================================
+    function attachGridEventListeners() {
+      const grid = document.getElementById("members-grid");
+
+      grid.addEventListener("click", async (e) => {
+        const actionEl = e.target.closest("[data-action]");
+        if (!actionEl) return;
+
+        const action = actionEl.dataset.action;
+        const memberId = actionEl.dataset.memberId;
+        const topicId = actionEl.dataset.topicId;
+        const member = appState.members.find(m => m.id === memberId);
+        if (!member) return;
+
+        const log = ensureMemberDayLog(appState, activeDate, member);
+
+        if (action === "add-topic") {
+          log.dayOff = false;
+          log.topics.push({
+            id: generateId("top"),
+            title: "",
+            done: false
+          });
+          await pushStateChange({ reRender: true });
+          const inputs = grid.querySelectorAll(`[data-action="topic-title"][data-member-id="${memberId}"]`);
+          const lastInput = inputs[inputs.length - 1];
+          if (lastInput) lastInput.focus();
+          return;
+        }
+
+        if (action === "remove-topic" && topicId) {
+          log.topics = log.topics.filter(t => t.id !== topicId);
+          await pushStateChange({ reRender: true });
+          showToast("Topic removed.", "info");
+          return;
+        }
+
+        if (action === "carry-forward-topic" && topicId) {
+          const idx = log.topics.findIndex(t => t.id === topicId);
+          if (idx === -1) return;
+          const [moved] = log.topics.splice(idx, 1);
+          const nextDate = addDaysToDateKey(activeDate, 1);
+          const nextLog = ensureMemberDayLog(appState, nextDate, member);
+          nextLog.dayOff = false;
+          nextLog.topics.push({
+            id: generateId("top"),
+            title: moved.title || "Carried-forward topic",
+            done: false
+          });
+          await pushStateChange({ reRender: true });
+          showToast(`Carried forward to ${formatPrettyDate(nextDate)}.`, "success");
+          return;
+        }
+
+        if (action === "poke-member") {
+          const emoji = actionEl.dataset.pokeEmoji;
+          if (!emoji) return;
+          if (!log.pokes) log.pokes = createDefaultPokes();
+          log.pokes[emoji] = (Number(log.pokes[emoji]) || 0) + 1;
+          await pushStateChange({ reRender: true });
+          showToast(`Sent ${emoji} to ${member.name}`, "info");
+          return;
+        }
+
+        if (action === "edit-member") {
+          openMemberModal(member);
+          return;
+        }
+
+        if (action === "remove-member") {
+          appState.members = appState.members.filter(m => m.id !== memberId);
+          Object.keys(appState.logsByDate).forEach(dk => {
+            if (appState.logsByDate[dk] && appState.logsByDate[dk][memberId]) {
+              delete appState.logsByDate[dk][memberId];
+            }
+          });
+          await pushStateChange({ reRender: true });
+          showToast(`Removed ${member.name}.`, "info");
+        }
+      });
+
+      grid.addEventListener("change", async (e) => {
+        const target = e.target;
+        const action = target.dataset.action;
+        if (!action) return;
+
+        const memberId = target.dataset.memberId;
+        const topicId = target.dataset.topicId;
+        const member = appState.members.find(m => m.id === memberId);
+        if (!member) return;
+
+        const log = ensureMemberDayLog(appState, activeDate, member);
+        const wasFullDaySuccess = isDayLogSuccessful(log);
+
+        if (action === "toggle-topic" && topicId) {
+          const topic = log.topics.find(t => t.id === topicId);
+          if (topic) {
+            topic.done = Boolean(target.checked);
+            if (topic.done) {
+              triggerConfettiBurst(50);
+            }
+            const nowFullSuccess = isDayLogSuccessful(log);
+            if (!wasFullDaySuccess && nowFullSuccess) {
+              triggerConfettiBurst(95);
+              showToast(`${member.name} completed all daily goals!`, "success");
+            }
+            await pushStateChange({ reRender: true });
+          }
+          return;
+        }
+
+        if (action === "toggle-target-met") {
+          log.targetMet = Boolean(target.checked);
+          const nowFullSuccess = isDayLogSuccessful(log);
+          if (log.targetMet) {
+            triggerConfettiBurst(nowFullSuccess ? 95 : 55);
+          }
+          await pushStateChange({ reRender: true });
+          return;
+        }
+
+        if (action === "toggle-day-off") {
+          log.dayOff = Boolean(target.checked);
+          if (log.dayOff) log.targetMet = false;
+          await pushStateChange({ reRender: true });
+          return;
+        }
+
+        if (action === "target-hours") {
+          log.targetHours = Math.max(0, Math.min(24, Number(target.value) || 0));
+          await pushStateChange({ reRender: true });
+          return;
+        }
+
+        if (action === "actual-hours") {
+          log.actualHours = Math.max(0, Math.min(24, Number(target.value) || 0));
+          await pushStateChange({ reRender: true });
+          return;
+        }
+
+        if (action === "topic-title" && topicId) {
+          const topic = log.topics.find(t => t.id === topicId);
+          if (topic) {
+            topic.title = target.value;
+            await pushStateChange({ reRender: false });
+          }
+          return;
+        }
+
+        if (action === "member-note") {
+          log.notes = target.value;
+          await pushStateChange({ reRender: false });
+        }
+      });
+
+      grid.addEventListener("input", (e) => {
+        const target = e.target;
+        const action = target.dataset.action;
+        if (action !== "topic-title" && action !== "member-note") return;
+
+        const memberId = target.dataset.memberId;
+        const member = appState.members.find(m => m.id === memberId);
+        if (!member) return;
+
+        const log = ensureMemberDayLog(appState, activeDate, member);
+        if (action === "topic-title") {
+          const topicId = target.dataset.topicId;
+          const topic = log.topics.find(t => t.id === topicId);
+          if (topic) topic.title = target.value;
+        } else if (action === "member-note") {
+          log.notes = target.value;
+        }
+        appState.updatedAt = Date.now();
+        saveLocalState();
+      });
+    }
+
+    // =========================================================================
+    // 11. MODALS, SUMMARY GENERATOR & EXPORT/IMPORT
+    // =========================================================================
+    function openMemberModal(existingMember = null) {
+      document.getElementById("member-modal-title").textContent = existingMember
+        ? "Edit Group Member"
+        : "Add Group Member";
+      document.getElementById("member-edit-id").value = existingMember ? existingMember.id : "";
+      document.getElementById("member-name-input").value = existingMember ? existingMember.name : "";
+      document.getElementById("member-avatar-input").value = existingMember ? (existingMember.avatar || "🦁") : "🦁";
+      document.getElementById("member-tag-input").value = existingMember ? (existingMember.tag || "") : "Focus Champ";
+      document.getElementById("member-role-input").value = existingMember ? (existingMember.role || "") : "";
+      document.getElementById("member-default-hours-input").value = existingMember
+        ? (Number(existingMember.defaultTargetHours) || 6.0)
+        : 6.0;
+
+      document.getElementById("member-modal").classList.remove("hidden");
+      document.getElementById("member-name-input").focus();
+    }
+
+    function closeMemberModal() {
+      document.getElementById("member-modal").classList.add("hidden");
+    }
+
+    function openSyncModal() {
+      document.getElementById("sync-error-msg").classList.add("hidden");
+      document.getElementById("sync-room-code-input").value = syncSettings.roomCode || DEFAULT_ROOM_CODE;
+      document.getElementById("sync-firebase-config-input").value = syncSettings.firebaseConfig
+        ? JSON.stringify(syncSettings.firebaseConfig, null, 2)
+        : "";
+      document.getElementById("sync-modal").classList.remove("hidden");
+    }
+
+    function closeSyncModal() {
+      document.getElementById("sync-modal").classList.add("hidden");
+    }
+
+    function openDataModal() {
+      document.getElementById("import-error-msg").classList.add("hidden");
+      document.getElementById("import-json-textarea").value = "";
+      document.getElementById("import-json-file").value = "";
+      document.getElementById("data-modal").classList.remove("hidden");
+    }
+
+    function closeDataModal() {
+      document.getElementById("data-modal").classList.add("hidden");
+    }
+
+    function buildDailySummaryText() {
+      const champ = getChampOfTheDay();
+      const lines = [
+        `Study Group Daily Summary (${formatPrettyDate(activeDate)})`,
+        `Room: ${syncSettings.roomCode || DEFAULT_ROOM_CODE}`,
+        champ ? `Champ of the Day: ${champ.member.avatar} ${champ.member.name} (+${champ.dayScore} XP)` : "Champ of the Day: Pending",
+        "----------------------------------------"
+      ];
+
+      appState.members.forEach(member => {
+        const log = ensureMemberDayLog(appState, activeDate, member);
+        const streak = computeMemberStreak(member.id, activeDate);
+        if (log.dayOff) {
+          lines.push(`${member.avatar} ${member.name} [${member.tag}] — Day Off (Streak: ${streak}d)`);
+          return;
+        }
+        const done = log.topics.filter(t => t.done).length;
+        const total = log.topics.length;
+        const targetStatus = log.targetMet ? "Target Met" : "Target Pending";
+        lines.push(`${member.avatar} ${member.name} [${member.tag}] — ${done}/${total} topics | ${log.actualHours}/${log.targetHours}h (${targetStatus}) | ${streak}d streak`);
+        log.topics.forEach(t => {
+          lines.push(`  ${t.done ? "[x]" : "[ ]"} ${t.title || "(Untitled topic)"}`);
+        });
+      });
+
+      return lines.join("\n");
+    }
+
+    function openSummaryModal(customText = null) {
+      document.getElementById("summary-text-area").value = customText || buildDailySummaryText();
+      document.getElementById("summary-modal").classList.remove("hidden");
+    }
+
+    function closeSummaryModal() {
+      document.getElementById("summary-modal").classList.add("hidden");
+    }
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildCsvReport() {
+      const rows = [
+        ["Date", "Member Name", "Avatar", "Tag", "Focus Area", "Day Off", "Target Hours", "Logged Hours", "Target Met", "Topics Done", "Topics Total", "Topics Detail", "Notes"]
+      ];
+
+      Object.keys(appState.logsByDate).sort().forEach(dk => {
+        const dayMap = appState.logsByDate[dk] || {};
+        appState.members.forEach(member => {
+          const log = dayMap[member.id];
+          if (!log) return;
+          const tTotal = log.topics.length;
+          const tDone = log.topics.filter(t => t.done).length;
+          const topicsStr = log.topics.map(t => `${t.done ? "[DONE]" : "[PENDING]"} ${t.title}`).join(" | ");
+          rows.push([
+            dk,
+            member.name,
+            member.avatar || "",
+            member.tag || "",
+            member.role || "",
+            log.dayOff ? "Yes" : "No",
+            Number(log.targetHours) || 0,
+            Number(log.actualHours) || 0,
+            log.targetMet ? "Yes" : "No",
+            tDone,
+            tTotal,
+            topicsStr,
+            log.notes || ""
+          ]);
+        });
+      });
+
+      return rows
+        .map(row => row.map(cell => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+    }
+
+    // =========================================================================
+    // 12. WIRE GLOBAL CONTROLS & INITIALIZE APP
+    // =========================================================================
+    function wireControls() {
+      document.getElementById("active-date-input").addEventListener("change", (e) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+          activeDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      document.getElementById("prev-day-btn").addEventListener("click", () => {
+        activeDate = addDaysToDateKey(activeDate, -1);
+        renderAll();
+      });
+
+      document.getElementById("next-day-btn").addEventListener("click", () => {
+        activeDate = addDaysToDateKey(activeDate, 1);
+        renderAll();
+      });
+
+      document.getElementById("today-btn").addEventListener("click", () => {
+        activeDate = formatDateKey();
+        renderAll();
+      });
+
+      document.getElementById("member-filter-select").addEventListener("change", (e) => {
+        filterMemberId = e.target.value;
+        renderMembersGrid();
+      });
+
+      document.querySelectorAll(".status-filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          filterStatus = btn.dataset.statusFilter;
+          renderStatusFilterButtons();
+          renderMembersGrid();
+        });
+      });
+
+      document.getElementById("reset-filters-btn").addEventListener("click", () => {
+        filterMemberId = "ALL";
+        filterStatus = "ALL";
+        renderAll();
+      });
+
+      document.querySelectorAll(".avatar-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("member-avatar-input").value = btn.dataset.avatar;
+        });
+      });
+
+      document.getElementById("add-member-btn").addEventListener("click", () => openMemberModal(null));
+      document.getElementById("close-member-modal").addEventListener("click", closeMemberModal);
+      document.getElementById("cancel-member-modal").addEventListener("click", closeMemberModal);
+
+      document.getElementById("member-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("member-edit-id").value.trim();
+        const name = document.getElementById("member-name-input").value.trim();
+        const avatar = document.getElementById("member-avatar-input").value.trim() || "🦁";
+        const tag = document.getElementById("member-tag-input").value.trim() || "Study Buddy";
+        const role = document.getElementById("member-role-input").value.trim();
+        const defaultTargetHours = Math.max(0, Math.min(24, Number(document.getElementById("member-default-hours-input").value) || 6.0));
+
+        if (!name) return;
+
+        if (editId) {
+          const existing = appState.members.find(m => m.id === editId);
+          if (existing) {
+            existing.name = name;
+            existing.avatar = avatar;
+            existing.tag = tag;
+            existing.role = role;
+            existing.defaultTargetHours = defaultTargetHours;
+          }
+          showToast(`Updated ${name}.`, "success");
+        } else {
+          const newMember = {
+            id: generateId("mem"),
+            name,
+            avatar,
+            tag,
+            role,
+            defaultTargetHours
+          };
+          appState.members.push(newMember);
+          ensureMemberDayLog(appState, activeDate, newMember);
+          showToast(`Added ${avatar} ${name}.`, "success");
+        }
+
+        closeMemberModal();
+        await pushStateChange({ reRender: true });
+      });
+
+      document.getElementById("copy-summary-btn").addEventListener("click", () => {
+        copyTextToClipboard(buildDailySummaryText(), "Daily summary copied for chat.");
+      });
+      document.getElementById("close-summary-modal").addEventListener("click", closeSummaryModal);
+      document.getElementById("copy-summary-modal-btn").addEventListener("click", () => {
+        copyTextToClipboard(document.getElementById("summary-text-area").value, "Daily summary copied.");
+      });
+
+      document.getElementById("open-sync-btn").addEventListener("click", openSyncModal);
+      document.getElementById("close-sync-modal").addEventListener("click", closeSyncModal);
+      document.getElementById("cancel-sync-modal").addEventListener("click", closeSyncModal);
+
+      document.getElementById("copy-rtdb-rules-btn").addEventListener("click", () => {
+        const rulesText = document.getElementById("rtdb-rules-code").textContent;
+        copyTextToClipboard(rulesText, "Firebase RTDB rules copied.");
+      });
+
+      document.getElementById("fill-sample-config-btn").addEventListener("click", () => {
+        const sample = `const firebaseConfig = {\n  apiKey: "YOUR_API_KEY",\n  authDomain: "your-project.firebaseapp.com",\n  databaseURL: "https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app",\n  projectId: "your-project-id",\n  storageBucket: "your-project.appspot.com",\n  messagingSenderId: "1234567890",\n  appId: "1:1234567890:web:abcdef123456"\n};`;
+        document.getElementById("sync-firebase-config-input").value = sample;
+      });
+
+      document.getElementById("save-sync-btn").addEventListener("click", async () => {
+        const errEl = document.getElementById("sync-error-msg");
+        errEl.classList.add("hidden");
+
+        const roomRaw = document.getElementById("sync-room-code-input").value.trim() || DEFAULT_ROOM_CODE;
+        const cfgRaw = document.getElementById("sync-firebase-config-input").value.trim();
+
+        let parsedCfg = null;
+        try {
+          parsedCfg = parseFlexibleFirebaseConfig(cfgRaw);
+        } catch (err) {
+          errEl.textContent = err.message || "Could not parse Firebase config.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        if (!parsedCfg.apiKey || !parsedCfg.projectId || !parsedCfg.databaseURL) {
+          errEl.textContent = "Config must include apiKey, projectId, and databaseURL.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        syncSettings = {
+          roomCode: roomRaw,
+          firebaseConfig: parsedCfg,
+          enabled: true
+        };
+        saveSyncSettingsToStorage();
+        closeSyncModal();
+        await connectRtdbSync();
+        if (liveSyncConnected) {
+          showToast(`Live sync connected to room "${syncSettings.roomCode}".`, "success");
+        }
+      });
+
+      document.getElementById("disconnect-sync-btn").addEventListener("click", async () => {
+        syncSettings.enabled = false;
+        saveSyncSettingsToStorage();
+        closeSyncModal();
+        await teardownRtdbSync();
+        showToast("Switched to Local Mode.", "info");
+      });
+
+      document.getElementById("open-data-btn").addEventListener("click", openDataModal);
+      document.getElementById("close-data-modal").addEventListener("click", closeDataModal);
+
+      document.getElementById("download-json-btn").addEventListener("click", () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          roomCode: syncSettings.roomCode,
+          data: appState
+        };
+        triggerDownload(`study-group-backup-${activeDate}.json`, JSON.stringify(payload, null, 2), "application/json");
+        showToast("JSON backup downloaded.", "success");
+      });
+
+      document.getElementById("download-csv-btn").addEventListener("click", () => {
+        triggerDownload(`study-group-report-${activeDate}.csv`, buildCsvReport(), "text/csv;charset=utf-8;");
+        showToast("CSV report downloaded.", "success");
+      });
+
+      document.getElementById("import-json-file").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById("import-json-textarea").value = String(ev.target?.result || "");
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("apply-import-json-btn").addEventListener("click", async () => {
+        const errEl = document.getElementById("import-error-msg");
+        errEl.classList.add("hidden");
+        const rawText = document.getElementById("import-json-textarea").value.trim();
+
+        if (!rawText) {
+          errEl.textContent = "Please select a JSON file or paste JSON backup first.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(rawText);
+          const candidate = parsed && typeof parsed === "object" && parsed.data ? parsed.data : parsed;
+          if (!candidate || !Array.isArray(candidate.members)) {
+            throw new Error("Invalid backup format: members array missing.");
+          }
+          appState = normalizeState({
+            ...candidate,
+            updatedAt: Date.now()
+          });
+          closeDataModal();
+          await pushStateChange({ reRender: true });
+          showToast("Workspace restored from JSON.", "success");
+        } catch (err) {
+          errEl.textContent = `Restore failed: ${err.message}`;
+          errEl.classList.remove("hidden");
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      loadSyncSettings();
+      appState = loadLocalState();
+      attachGridEventListeners();
+      wireControls();
+      renderAll();
+      await connectRtdbSync();
+    });
+  </script>
+</body>
+</html>
